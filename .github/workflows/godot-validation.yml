@@ -1,0 +1,54 @@
+name: Godot validation
+
+on:
+  pull_request:
+  push:
+    branches:
+      - 'feature/**'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out project
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Godot 4.8-stable Standard
+        shell: bash
+        env:
+          GODOT_RELEASE: 4.8-stable
+          GODOT_NAME: Godot_v4.8-stable_linux.x86_64
+          GODOT_SHA256: df6cc1aa1dab73ae61bfe9607a4cbcd8e9d8312f1c2792bc7234c2c3bb3b8893
+        run: |
+          archive="$RUNNER_TEMP/$GODOT_NAME.zip"
+          curl --fail --silent --show-error --location --retry 3 --max-time 120 \
+            --output "$archive" \
+            "https://github.com/godotengine/godot-builds/releases/download/$GODOT_RELEASE/$GODOT_NAME.zip"
+          printf '%s  %s\n' "$GODOT_SHA256" "$archive" | sha256sum --check --strict -
+          unzip -q "$archive" -d "$RUNNER_TEMP/godot"
+          editor="$RUNNER_TEMP/godot/$GODOT_NAME"
+          chmod +x "$editor"
+          printf 'GODOT_EXE=%s\n' "$editor" >> "$GITHUB_ENV"
+
+      - name: Import, smoke-test, and run GUT
+        run: python3 scripts/validate_project.py
+
+      - name: Verify validation gates
+        run: python3 -m unittest discover -s tests/validation -v
+
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: godot-validation
+          path: |
+            .godot/validation/run-*/*.log
+            .godot/validation/run-*/gut-results.xml
+          include-hidden-files: true
+          if-no-files-found: ignore

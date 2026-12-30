@@ -1,0 +1,21 @@
+# Godot cache and local editor state
+/.godot/
+/override.cfg
+
+# Local exports, saves, and logs
+/builds/
+/exports/
+/saves/
+/logs/
+*.log
+
+# Local credentials
+/export_credentials.cfg
+.env
+.env.*
+*.keystore
+*.p12
+*.pfx
+
+# Python validation cache
+__pycache__/
