@@ -37,7 +37,18 @@ Expect `Startup scene ready.` in the output, no errors, and exit status `0`.
 
 - Read the project documents and work on one authorized roadmap task at a time. Branch from the last accepted baseline using `feature/phase-<task-id>-<description>` and stop for owner review. [Repository rules](AGENTS.md)
 - Keep scenes and scripts with their feature. Use `snake_case` for files and methods, `PascalCase` for scene nodes, and typed GDScript. The [startup scene](ui/startup/startup.tscn) is the project entry point.
-- Place future automated checks under `tests/unit/` or `tests/integration/` and manually playable scenes under `tests/sandboxes/` as those files are added. Open a sandbox scene and press **F6**, or pass its actual `res://` path to `godot --path .`. Document its controls, reset steps, and expected result with the task that adds it. The test runner and its command are scheduled for Task 0C.
+- Place automated checks under `tests/unit/` or `tests/integration/` and manually playable scenes under `tests/sandboxes/` as those files are added. Open a sandbox scene and press **F6**, or pass its actual `res://` path to `godot --path .`. Document its controls, reset steps, and expected result with the task that adds it.
+
+## Initial automated checks
+
+The repository includes GUT 9.7.1. Run these commands from the repository root with the pinned Godot editor.
+
+```sh
+godot --headless --path . --import
+godot --headless --path . --script res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit -gjunit_xml_file=res://.godot/gut-results.xml
+```
+
+Expect two passing startup tests, exit status `0`, and a JUnit report at `.godot/gut-results.xml`. Check the test count in the fresh report. GUT also returns `0` when it discovers zero tests. [Task 0C evaluation and version pin](docs/decisions/test_runner_evaluation.md)
 
 Keep source scenes, scripts, Resources, `.import` files and `.uid` sidecars under version control. Godot's editor cache is ignored. Local exports belong in `builds/` or `exports/`. Godot keeps runtime data in `user://`.
 
