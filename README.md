@@ -39,16 +39,20 @@ Expect `Startup scene ready.` in the output, no errors, and exit status `0`.
 - Keep scenes and scripts with their feature. Use `snake_case` for files and methods, `PascalCase` for scene nodes, and typed GDScript. The [startup scene](ui/startup/startup.tscn) is the project entry point.
 - Place automated checks under `tests/unit/` or `tests/integration/` and manually playable scenes under `tests/sandboxes/` as those files are added. Open a sandbox scene and press **F6**, or pass its actual `res://` path to `godot --path .`. Document its controls, reset steps, and expected result with the task that adds it.
 
-## Initial automated checks
+## Local validation and CI
 
-The repository includes GUT 9.7.1. Run these commands from the repository root with the pinned Godot editor.
+Run the shared validator from the repository root with Python 3.10 or later. Set `GODOT_EXE` to the pinned editor executable, or make it available as `godot` on `PATH`. On Windows, use the console executable. GUT 9.7.1 is included in the checkout.
 
 ```sh
-godot --headless --path . --import
-godot --headless --path . --script res://addons/gut/gut_cmdln.gd -gdir=res://tests -ginclude_subdirs -gexit -gjunit_xml_file=res://.godot/gut-results.xml
+python scripts/validate_project.py
+python -m unittest discover -s tests/validation -v
 ```
 
-Expect two passing startup tests, exit status `0`, and a JUnit report at `.godot/gut-results.xml`. Check the test count in the fresh report. GUT also returns `0` when it discovers zero tests. [Task 0C evaluation and version pin](docs/decisions/test_runner_evaluation.md)
+Use `python3` on systems where that is the Python command. The validator checks the engine and addon pins, imports the project, launches the startup scene headlessly, and checks the GUT exit status and fresh JUnit report. Expect two passing startup tests and exit `0`. The validator prints the path to the run's logs and report under `.godot/validation/`.
+
+The gate tests use disposable projects to verify a clean pass and rejection of an import that logs a script error despite exiting `0`, a failed GUT assertion, and zero tests with a stale passing report present.
+
+GitHub Actions runs both commands on pull requests and pushes to `feature/**` on Ubuntu 24.04. It verifies the official Godot archive's SHA-256 and attaches the project run's logs and JUnit report as `godot-validation`. [Workflow](.github/workflows/godot-validation.yml) · [Task 0C evaluation and version pin](docs/decisions/test_runner_evaluation.md)
 
 Keep source scenes, scripts, Resources, `.import` files and `.uid` sidecars under version control. Godot's editor cache is ignored. Local exports belong in `builds/` or `exports/`. Godot keeps runtime data in `user://`.
 

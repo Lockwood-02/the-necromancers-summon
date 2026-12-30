@@ -16,3 +16,6 @@
 *.keystore
 *.p12
 *.pfx
+
+# Python validation cache
+__pycache__/
